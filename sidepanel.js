@@ -211,14 +211,18 @@ const memoToast = $("memoToast");
 function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function newNote(props = {}) {
   const now = Date.now();
-  return { id: newId(), title: "", html: "", pinned: false, label: "", created: now, updated: now, ...props };
+  return { id: newId(), title: "", html: "", pinned: false, label: "", created: now, updated: now, changed: now, ...props };
 }
 function normalizeNote(n) {
+  const updated = n.updated || n.created || Date.now();
   return {
     id: n.id || newId(), title: n.title || "", html: n.html || "", pinned: !!n.pinned,
-    label: n.label || "", created: n.created || Date.now(), updated: n.updated || n.created || Date.now(),
+    label: n.label || "", created: n.created || Date.now(), updated,
+    changed: Math.max(n.changed || 0, updated), // ピン・色なども含めた最後の変更（同期で使う）
   };
 }
+// 中身以外（ピン・色ラベル）を変えたとき
+function touchNote(n) { n.changed = Date.now(); }
 function currentNote() { return notes.find((n) => n.id === currentId) || null; }
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -271,7 +275,7 @@ async function flushSave() {
   cleanupMemo();
   const html = memoText.innerHTML, title = noteTitle.value.trim();
   if (html !== n.html || title !== n.title) {
-    n.html = html; n.title = title; n.updated = Date.now();
+    n.html = html; n.title = title; n.updated = n.changed = Date.now();
     await saveNotes();
     memoStatus.textContent = "保存しました " + new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
   } else if (memoStatus.textContent === "入力中…") memoStatus.textContent = "保存済み";
@@ -342,7 +346,7 @@ function renderNoteCard(n, text, q) {
   const hit = q ? body.toLowerCase().indexOf(q) : -1;
   if (hit > 30) body = "…" + body.slice(hit - 20);
   const pin = el("button", { className: "npin" + (n.pinned ? " on" : ""), textContent: n.pinned ? "★" : "☆", title: n.pinned ? "ピン留めを外す" : "ピン留め" });
-  pin.addEventListener("click", (e) => { e.stopPropagation(); n.pinned = !n.pinned; saveNotes(); renderNoteList(); });
+  pin.addEventListener("click", (e) => { e.stopPropagation(); n.pinned = !n.pinned; touchNote(n); saveNotes(); renderNoteList(); });
   const li = el("li", { className: "note", title: "クリックで開く" },
     el("div", { className: "ntitle" }, highlighted(title, q)),
     el("div", { className: "nsnip" }, highlighted(body.slice(0, 160) || "（本文なし）", q)),
@@ -417,6 +421,7 @@ $("notePin").addEventListener("click", () => {
   const n = currentNote();
   if (!n) return;
   n.pinned = !n.pinned;
+  touchNote(n);
   updatePin(n);
   saveNotes();
 });
@@ -438,7 +443,7 @@ function toast(msg, actionLabel, action) {
 }
 
 // ---- その他メニュー ----
-function closePopovers() { colorPop.hidden = true; noteMenu.hidden = true; }
+function closePopovers() { colorPop.hidden = true; noteMenu.hidden = true; $("syncMenu").hidden = true; }
 $("noteMenuBtn").addEventListener("click", () => {
   const open = noteMenu.hidden;
   closePopovers();
@@ -449,7 +454,7 @@ $("noteMenuBtn").addEventListener("click", () => {
   for (const c of LABELS) {
     const s = el("button", { type: "button", className: "swatch" + (c ? "" : " none") + (n && n.label === c ? " sel" : ""), title: c ? "この色にする" : "色なし" });
     if (c) s.style.background = c;
-    s.addEventListener("click", () => { if (n) { n.label = c; saveNotes(); } closePopovers(); });
+    s.addEventListener("click", () => { if (n) { n.label = c; touchNote(n); saveNotes(); } closePopovers(); });
     box.append(s);
   }
   noteMenu.hidden = false;
@@ -487,6 +492,7 @@ noteMenu.addEventListener("click", async (e) => {
     showEditor(false);
     renderNoteList();
     toast(`「${title.slice(0, 20)}」を削除しました`, "元に戻す", async () => {
+      touchNote(n); // 同期の「削除」より新しくして、ほかのパソコンでも元に戻す
       notes.splice(Math.min(idx, notes.length), 0, n);
       await saveNotes();
       renderNoteList();
@@ -494,7 +500,7 @@ noteMenu.addEventListener("click", async (e) => {
   }
 });
 document.addEventListener("mousedown", (e) => {
-  if (!e.target.closest(".popover, #noteMenuBtn, #memoColorBtn, #memoMarkBtn")) closePopovers();
+  if (!e.target.closest(".popover, #noteMenuBtn, #memoColorBtn, #memoMarkBtn, #syncBtn")) closePopovers();
 });
 
 // ---- 書式ツールバー ----
@@ -744,6 +750,82 @@ document.addEventListener("keydown", (e) => {
 // パネルを閉じる前に保存
 window.addEventListener("pagehide", () => { if (saveTimer) flushSave(); });
 
+// ---- 同期の状態・バックアップ ----
+let syncStatus = null;
+function fmtKB(b) { return (b / 1024).toFixed(1) + " KB"; }
+function renderSync() {
+  const btn = $("syncBtn"), text = $("syncText"), detail = $("syncDetail");
+  const s = syncStatus;
+  btn.classList.toggle("err", s?.state === "error");
+  if (!hasChrome) text.textContent = "同期（拡張機能のときだけ）";
+  else if (!s) text.textContent = "同期";
+  else if (s.state === "error") text.textContent = "⚠ 同期できません";
+  else text.textContent = "同期済み " + fmtStamp(s.at);
+
+  detail.replaceChildren();
+  detail.append(
+    "リンクとメモは、Chrome に同じ Google アカウントでログインして同期の「拡張機能」をオンにしていると、ほかのパソコンのマイサイドバーと自動で同期されます。");
+  if (s?.state === "error") detail.append(el("div", { className: "err", textContent: "⚠ " + s.msg }));
+  if (s?.quota) {
+    const pct = Math.min(100, (s.bytes / s.quota) * 100);
+    detail.append(
+      el("div", {}, "同期の使用量 ", el("b", { textContent: `${fmtKB(s.bytes)} / ${fmtKB(s.quota)}` }), `（${pct.toFixed(0)}%）`),
+      el("div", { className: "usage" + (pct > 90 ? " full" : "") }, Object.assign(el("i"), { style: `width:${pct}%` })));
+  }
+}
+$("syncBtn").addEventListener("click", () => {
+  const open = $("syncMenu").hidden;
+  closePopovers();
+  if (open) { renderSync(); $("syncMenu").hidden = false; }
+});
+$("syncMenu").addEventListener("click", async (e) => {
+  const act = e.target.closest("[data-sync]")?.dataset.sync;
+  if (!act) return;
+  if (act === "now") {
+    if (!hasChrome || !chrome.runtime?.sendMessage) { toast("拡張機能として開いたときに使えます"); return; }
+    $("syncText").textContent = "同期中…";
+    chrome.runtime.sendMessage({ type: "syncNow" }, () => {
+      void chrome.runtime.lastError;
+      toast(syncStatus?.state === "error" ? "同期できませんでした" : "同期しました");
+    });
+  } else if (act === "export") {
+    closePopovers();
+    if (currentId) await flushSave();
+    const data = { app: "マイサイドバー", version: 1, exported: new Date().toISOString(), links, notes };
+    const d = new Date();
+    const name = `マイサイドバー-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.json`;
+    const a = el("a", { href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" })), download: name });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } else if (act === "import") {
+    $("syncFile").click();
+  }
+});
+$("syncFile").addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  e.target.value = "";
+  closePopovers();
+  if (!file) return;
+  let data;
+  try { data = JSON.parse(await file.text()); } catch { toast("読み込めないファイルです"); return; }
+  if (!data || (!Array.isArray(data.notes) && !Array.isArray(data.links))) { toast("マイサイドバーのバックアップではありません"); return; }
+  // メモは同じものなら新しいほうを残し、ないものは足す。リンクはないものだけ足す
+  let addedNotes = 0, addedLinks = 0;
+  for (const raw of data.notes || []) {
+    const n = normalizeNote(raw);
+    const i = notes.findIndex((x) => x.id === n.id);
+    if (i < 0) { notes.push(n); addedNotes++; }
+    else if (n.changed > notes[i].changed) { notes[i] = n; addedNotes++; }
+  }
+  for (const l of data.links || []) {
+    if (l?.url && !links.some((x) => x.url === l.url)) { links.push({ name: l.name || hostOf(l.url), url: l.url }); addedLinks++; }
+  }
+  await saveNotes();
+  if (addedLinks) await saveLinks();
+  renderNoteList();
+  toast(`メモ ${addedNotes} 件・リンク ${addedLinks} 件を読み込みました`);
+});
+
 // ---- 別のタブ・パネルで変更されたら反映する ----
 function applyRemoteNotes(incoming) {
   incoming = (incoming || []).map(normalizeNote);
@@ -751,7 +833,7 @@ function applyRemoteNotes(incoming) {
   const editing = cur && (saveTimer || document.activeElement === memoText || document.activeElement === noteTitle);
   if (editing) {
     const i = incoming.findIndex((n) => n.id === cur.id);
-    if (i >= 0) incoming[i] = { ...incoming[i], html: cur.html, title: cur.title, updated: Math.max(cur.updated, incoming[i].updated) };
+    if (i >= 0) incoming[i] = { ...incoming[i], html: cur.html, title: cur.title, updated: Math.max(cur.updated, incoming[i].updated), changed: Math.max(cur.changed, incoming[i].changed) };
     else incoming.unshift(cur);
   }
   notes = incoming;
@@ -773,6 +855,7 @@ if (hasChrome && chrome.storage.onChanged) {
     if (area !== "local") return;
     if (changes.links) { links = changes.links.newValue || []; renderLinks(); }
     if (changes.notes) applyRemoteNotes(changes.notes.newValue);
+    if (changes.syncStatus) { syncStatus = changes.syncStatus.newValue; renderSync(); }
   });
 }
 
@@ -831,6 +914,8 @@ async function addNewDefaultLinks(list) {
   notes = await loadNotes();
   memoSortMode = await store.get("memoSort", "updated");
   $("memoSort").value = memoSortMode;
+  syncStatus = await store.get("syncStatus", null);
+  renderSync();
   renderNoteList();
   const lastNote = await store.get("currentNoteId", null);
   if (lastNote && notes.some((n) => n.id === lastNote)) openNote(lastNote, false);

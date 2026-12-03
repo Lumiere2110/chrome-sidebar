@@ -204,3 +204,16 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 
 }
 .toast[hidden] { display: none; }
 .toast button { background: none; color: #93c5fd; border: 0; padding: 2px 6px; font-weight: 600; }
+
+/* ---- 同期 ---- */
+.syncbar { display: flex; justify-content: flex-end; padding-top: 6px; border-top: 1px solid var(--border); }
+#syncBtn { border-color: transparent; background: none; color: var(--muted); font-size: 12px; padding: 2px 6px; }
+#syncBtn:hover { color: var(--text); border-color: var(--border); }
+#syncBtn.err { color: var(--danger); }
+.syncmenu { top: auto; bottom: 44px; left: 12px; right: 12px; min-width: 0; }
+.syncdetail { color: var(--muted); font-size: 12px; padding: 4px 6px 8px; line-height: 1.5; }
+.syncdetail b { color: var(--text); font-weight: 600; }
+.syncdetail .err { color: var(--danger); }
+.usage { height: 4px; border-radius: 2px; background: var(--bg); margin-top: 6px; overflow: hidden; }
+.usage > i { display: block; height: 100%; background: var(--accent); }
+.usage.full > i { background: var(--danger); }

@@ -61,6 +61,16 @@
         <span id="memoCount" class="status"></span>
       </div>
       <ul id="noteList" class="notelist"></ul>
+      <div class="syncbar">
+        <button type="button" id="syncBtn" title="同期とバックアップ">☁ <span id="syncText">同期</span></button>
+      </div>
+      <div id="syncMenu" class="popover menu syncmenu" hidden>
+        <div id="syncDetail" class="syncdetail"></div>
+        <button type="button" data-sync="now">🔄 今すぐ同期</button>
+        <button type="button" data-sync="export">💾 バックアップを保存（.json）</button>
+        <button type="button" data-sync="import">📂 バックアップから読み込む</button>
+        <input type="file" id="syncFile" accept=".json,application/json" hidden>
+      </div>
     </div>
 
     <!-- 編集 -->

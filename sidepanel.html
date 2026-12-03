@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>マイサイドバー</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-view="links" role="tab">🔗 リンク</button>
+    <button class="tab" data-view="memo" role="tab">📝 メモ</button>
+    <button class="tab" data-view="web" role="tab">🌐 サイト</button>
+  </nav>
+
+  <!-- サイドバー内ブラウザ -->
+  <section id="web" class="view">
+    <form id="webBar" class="webbar">
+      <div class="webrow">
+        <button type="button" id="webBack" title="戻る">←</button>
+        <button type="button" id="webReload" title="再読み込み">⟳</button>
+        <select id="webEngine" title="検索サイト"></select>
+        <button type="button" id="webPop" title="新しいタブで開く">↗</button>
+      </div>
+      <div class="webrow">
+        <input id="webUrl" placeholder="検索ワード または URL" autocomplete="off">
+        <button type="submit" title="検索">🔍</button>
+      </div>
+    </form>
+    <iframe id="webFrame" title="サイト"></iframe>
+    <div id="webEmpty" class="status webempty">リンクを押すか、上にURLを入れるとここにサイトが開きます。</div>
+  </section>
+
+  <!-- リンク集 -->
+  <section id="links" class="view active">
+    <div class="row">
+      <button id="addCurrent">今のページを追加</button>
+    </div>
+    <ul id="linkList" class="list"></ul>
+    <form id="linkForm" class="addform">
+      <input id="linkName" placeholder="名前" autocomplete="off">
+      <input id="linkUrl" placeholder="https://..." autocomplete="off" required>
+      <button type="submit">追加</button>
+    </form>
+  </section>
+
+  <!-- メモ帳 -->
+  <section id="memo" class="view">
+    <!-- 一覧 -->
+    <div id="memoListView" class="memolist">
+      <div class="memohead">
+        <input id="memoSearch" type="search" placeholder="🔍 メモを検索（タイトル・本文）" autocomplete="off">
+        <button type="button" id="memoNew" class="primary" title="新しいメモ (Alt+N)">＋ 新規</button>
+      </div>
+      <div class="memobar">
+        <select id="memoSort" title="並び順">
+          <option value="updated">更新が新しい順</option>
+          <option value="created">作成が新しい順</option>
+          <option value="title">タイトル順</option>
+        </select>
+        <span id="memoCount" class="status"></span>
+      </div>
+      <ul id="noteList" class="notelist"></ul>
+    </div>
+
+    <!-- 編集 -->
+    <div id="memoEditView" class="memoedit" hidden>
+      <div class="edhead">
+        <button type="button" id="memoBack" title="一覧に戻る (Esc)">←</button>
+        <input id="noteTitle" placeholder="タイトル（空なら1行目）" autocomplete="off">
+        <button type="button" id="notePin" title="ピン留め（一覧の上に固定）">☆</button>
+        <button type="button" id="noteMenuBtn" title="その他">⋯</button>
+      </div>
+      <div id="noteMenu" class="popover menu" hidden>
+        <div class="menulabel">色ラベル</div>
+        <div id="noteLabels" class="swatches"></div>
+        <button type="button" data-act="copy">📋 テキストをコピー</button>
+        <button type="button" data-act="export">💾 テキストファイルで保存</button>
+        <button type="button" data-act="dup">📄 複製する</button>
+        <button type="button" data-act="del" class="danger">🗑 削除する</button>
+      </div>
+
+      <div class="toolbar" id="memoToolbar">
+        <select id="memoBlock" title="段落の種類">
+          <option value="p">本文</option>
+          <option value="h1">大見出し</option>
+          <option value="h2">中見出し</option>
+          <option value="h3">小見出し</option>
+          <option value="blockquote">引用</option>
+          <option value="pre">コード</option>
+        </select>
+        <span class="sep"></span>
+        <button type="button" data-cmd="bold" title="太字 (Ctrl+B)"><b>B</b></button>
+        <button type="button" data-cmd="italic" title="斜体 (Ctrl+I)"><i>I</i></button>
+        <button type="button" data-cmd="underline" title="下線 (Ctrl+U)"><u>U</u></button>
+        <button type="button" data-cmd="strikeThrough" title="取り消し線"><s>S</s></button>
+        <button type="button" id="memoColorBtn" title="文字の色"><span class="aicon">A</span><span class="bar" id="memoColorBar"></span></button>
+        <button type="button" id="memoMarkBtn" title="マーカー（背景色）">🖍</button>
+        <span class="sep"></span>
+        <button type="button" data-cmd="insertUnorderedList" title="箇条書き">•≡</button>
+        <button type="button" data-cmd="insertOrderedList" title="番号付きリスト">1≡</button>
+        <button type="button" id="memoCheck" title="チェックリスト（□をクリックでチェック）">☑</button>
+        <button type="button" data-cmd="outdent" title="インデントを戻す (Shift+Tab)">⇤</button>
+        <button type="button" data-cmd="indent" title="インデント (Tab)">⇥</button>
+        <button type="button" data-cmd="insertHorizontalRule" title="区切り線">―</button>
+        <span class="sep"></span>
+        <button type="button" id="memoSmaller" title="文字を小さく">A−</button>
+        <span id="memoSizeLabel" title="文字の大きさ">14</span>
+        <button type="button" id="memoBigger" title="文字を大きく">A＋</button>
+        <select id="memoWeight" title="文字の濃さ">
+          <option value="300">細い</option>
+          <option value="400">ふつう</option>
+          <option value="600">やや太い</option>
+          <option value="800">太い</option>
+        </select>
+        <span class="sep"></span>
+        <button type="button" data-cmd="removeFormat" title="選んだ文字の書式をクリア">⌫A</button>
+        <button type="button" data-cmd="undo" title="元に戻す (Ctrl+Z)">↶</button>
+        <button type="button" data-cmd="redo" title="やり直し (Ctrl+Y)">↷</button>
+      </div>
+      <div id="colorPop" class="popover swatches" hidden></div>
+
+      <div id="memoText" contenteditable="true" spellcheck="false"
+           data-placeholder="ここにメモを書くと自動で保存されます。&#10;文字を選んで上のボタンで太字・色・見出しなどを付けられます。"></div>
+      <div class="edfoot">
+        <span id="memoStatus"></span>
+        <span id="memoInfo"></span>
+      </div>
+    </div>
+
+    <div id="memoToast" class="toast" hidden></div>
+  </section>
+
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>

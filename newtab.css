@@ -1,0 +1,57 @@
+:root {
+  --bg: #f1f3f4;
+  --card: #ffffff;
+  --text: #1f2328;
+  --muted: #5f6368;
+  --border: #dadce0;
+  --accent: #2563eb;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #202124;
+    --card: #303134;
+    --text: #e8eaed;
+    --muted: #9aa0a6;
+    --border: #5f6368;
+    --accent: #8ab4f8;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 14px/1.5 "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif;
+}
+main {
+  max-width: 640px; margin: 0 auto; padding: 14vh 16px 40px;
+  display: flex; flex-direction: column; align-items: center;
+}
+.clock { font-size: 64px; font-weight: 300; letter-spacing: 2px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.date { color: var(--muted); margin-bottom: 28px; }
+.search {
+  width: 100%; display: flex; align-items: center; gap: 10px;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 24px; padding: 0 18px; height: 48px;
+}
+.search:focus-within { box-shadow: 0 1px 8px rgba(0,0,0,.25); border-color: transparent; }
+.search svg { width: 20px; height: 20px; fill: var(--muted); flex: none; }
+.search input {
+  flex: 1; border: 0; outline: 0; background: none; color: var(--text); font: inherit; font-size: 16px;
+}
+.tiles {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px; width: 100%; margin-top: 32px;
+}
+.tile {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 14px 6px; border-radius: 10px; color: var(--text); text-decoration: none;
+}
+.tile:hover { background: var(--card); }
+.tile .ico {
+  width: 44px; height: 44px; border-radius: 50%; background: var(--card);
+  display: grid; place-items: center;
+}
+.tile img { width: 24px; height: 24px; }
+.tile span {
+  font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}

@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "マイサイドバー",
+  "version": "2.0.1",
+  "chrome_url_overrides": { "newtab": "newtab.html" },
+  "description": "リンク集・メモ帳（複数メモ・書式・チェックリスト）・サイト表示をサイドバーに表示します。ページ右端のボタンからも開けます。",
+  "permissions": ["sidePanel", "storage", "tabs", "declarativeNetRequestWithHostAccess"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "side_panel": { "default_path": "sidepanel.html" },
+  "action": { "default_title": "サイドバーを開く" },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["edge-button.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["sidepanel.html", "sidepanel.css", "sidepanel.js"],
+      "matches": ["http://*/*", "https://*/*"]
+    }
+  ]
+}

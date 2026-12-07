@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "マイサイドバー",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxfXOSor2+t/pEN3aNPb0i9MjkQi44db33W1oNap5tzlQ6uPgNvEZ875PqEkv8DTHS4Iyh2bhqEEloyFLPs1SRJeDaMz1CWdxcL+DGnWq1SgifzGtezl06iu9sD2QfkUjo6nAG5Cdk/elEpyfT2PKl7OhjcYhIOQFscU68wFoLZgMZRzNuUKsBFX2hWzmSiXAUQmyFn+XLglgS2h8qJdTU0I+wLLKjPOKs2ILBL1EnQvHJaAlHapf7viTcL5whSPXJsMJ3ZaFMj6M+jMYhjmoS9iVJdukWbiY10GHDbuZwjuCd5uacMDUnwGvROYD6VoEwdPfEaUX6Z1hpIurKZs98QIDAQAB",
   "chrome_url_overrides": {
     "newtab": "newtab.html"
